@@ -37,6 +37,7 @@ with the only difference in the variant calling, in which only Structural Varian
 All these steps will be performed by a Snakemake pipeline available at https://github.com/lisosome/minION_snakemake.git. 
 
 **3.1 Code download**
+
 To download the code, just use the following code:
 ```
 # Access orfeo with your credentials
