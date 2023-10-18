@@ -1,10 +1,10 @@
 # minION data analysis
 
-**1.**     **Introduction**
+## **1.**     **Introduction**
 
 The following instructions will show how to download raw data from the minION Mk1C and analyze it using the Orfeo cluster from Area Science Park. If you don’t have access to Orfeo, please follow the instructions at: [https://orfeo-doc.areasciencepark.it/user-instructions/](https://orfeo-doc.areasciencepark.it/user-instructions/).
 
-**2.**     **Data download**
+## **2.**     **Data download**
 
 First, we need to move the data from the minION Mk1C to Orfeo in order to begin the first steps of the analyses and to free space on the minION Mk1C disk. To do so, we need to connect the minION to the Burlo internet line through an ethernet cable. Bring the minION to room **“LAB2043”** and connect it to port 48 using the ethernet cable present in the closet of room “LAB2043”. The ethernet port is on the right side of the minION.
 
@@ -25,7 +25,7 @@ The command will automatically check for data integrity by calculating the md5 s
 *GUI* * = Graphical User Interface.
 ** Consider this as an empirically derivated rule, just to have an initial idea. Coverage will be properly calculated in the following steps.
 
-**3. Data Analysis**
+## **3. Data Analysis**
 
 Data analysis of minION long-read WGS data will follow the usual step of a secondary analysis of NGS data: 
 
@@ -36,7 +36,7 @@ Data analysis of minION long-read WGS data will follow the usual step of a secon
 with the only difference in the variant calling, in which only Structural Variant will be called.
 All these steps will be performed by a Snakemake pipeline available at https://github.com/lisosome/minION_snakemake.git. 
 
-**3.1 Code download**
+### **3.1 Code download**
 
 To download the code, just use the following code:
 ```
@@ -46,7 +46,7 @@ cd {your_folder}; git clone https://github.com/lisosome/minION_snakemake.git
 ```
 The folder "minION_snakemake" will be created inside `{your_folder}`
 
-**3.2 Snakemake installation**
+### **3.2 Snakemake installation**
 
 To be able to execute the pipeline, we need Snakemake (the pipeline has been tested with version 6.15), so to install Snakemake we will use conda:
 
@@ -60,7 +60,7 @@ conda env create -f snakemake.yaml
 
 To check the correct installation of the environment, use: `conda env list`. If the environment has been correctly installed, you will see an environment called "snakemake".
 
-**3.3 Pipeline configuration**
+### **3.3 Pipeline configuration**
 
 To launch the pipeline, we need to provide a proper configuration. We can configure our pipeline using the "config.yaml" file in the config folder. In this file, we will need to provide:
 - Under the "paths" section:
@@ -73,7 +73,7 @@ To launch the pipeline, we need to provide a proper configuration. We can config
 	- Absolute path of the config file needed by guppy
 - Absolute path of the reference fasta we will use for the analyses (default: hg38). Usually, is better to avoid references with alternative contigs, to have a better alignment.
 
-**3.4 Pipeline execution**
+### **3.4 Pipeline execution**
 
 Once the pipeline has been configured, it's time to launch the workflow. First, let's launch a dry-run to see if everything is set correctly:
 
@@ -142,3 +142,45 @@ snakemake -r -p \
 --cluster "sbatch -J {rule}.{jobid} -o ${Logs}/${log_name}.log -e ${Logs}/${log_name}.err -p {resources.partition} -c {resources.cpus_per_task} --mem={resources.mem_mb}mb --ntasks-per-node=1 --time={resources.runtime}"
 ```
 During the pipeline execution, you can monitor the state of the jobs that are being launched using `squeue -u {username}`
+
+## **4. Output**
+
+The pipeline will generate the following folders and files:
+
+```
+├── 0.RAW.DATA
+|	└── Soft link of all pod5/fast5 files in the raw data
+├── 1.BASECALLING # Super high quality re-basecalled pod5/fast5
+|	├── pass/
+|	└──	fail/
+├── 2.TRIMMING
+|	└── {sample_name}.trimmed_and_clean.fastq
+├── 3. ALIGNMENT
+|	├── {sample_name}.minimap.bam
+|	├── {sample_name}.minimap.bai
+|	└── coverage/
+|		├── {sample_name}.mosdepth.global.dist.txt
+|		└── {sample_name}.mosdepth.summary.txt
+└── 4.VARIANT_CALLING
+	├── {sample_name}.no_qc.vcf.gz
+	└── {sample_name}.no_qc.vcf.gz.tbi
+```
+### **4.1 0.RAW.DATA folder**
+
+This folder will store the soft links of all pod5/fast5 files present in the raw data
+
+### **4.2 1.BASECALLING folder**
+
+This folder will store the reports and log files produced by guppy during the basecalling. The basecalling will create two folders, "pass" and "fail," that will store respectively the high-quality pod5/fast5 files that will be further analysed and the low-quality pod5/fast5 files that don't pass guppy's quality check.
+
+### **4.3 2.TRIMMING folder**
+
+This folder will store a trimmed fastQ, storing only high-quality reads and without adapters and/or DNA CS.
+
+### **4.4 3.ALIGNMENT folder**
+
+This folder will store the bam and bai files created using minimap2 and the coverage folder, in which two files with the coverage calculation performed by mosdepth will be created.
+
+### **4.5 4.VARIANT_CALLING folder**
+
+This folder will store the VCF and its index created by sniffles2.
